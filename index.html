@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fraction Dominoes - Match & Master</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+:root {
+  --bg-dark: #1a1a2e;
+  --bg-mid: #16213e;
+  --panel: #0f3460;
+  --accent: #e94560;
+  --gold: #f5a623;
+  --gold-light: #ffd666;
+  --teal: #00b4d8;
+  --teal-dark: #0077b6;
+  --green: #06d6a0;
+  --cream: #f0e6d3;
+  --white: #ffffff;
+  --text: #f0e6d3;
+  --correct: #06d6a0;
+  --wrong: #e94560;
+  --radius: 14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Nunito',sans-serif;background:linear-gradient(135deg,var(--bg-dark),var(--bg-mid));color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+button{font-family:'Nunito',sans-serif;cursor:pointer;border:none;outline:none;-webkit-tap-highlight-color:transparent}
+
+/* ─── SCREENS ─── */
+.screen{display:none;width:100%;max-width:1100px;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+
+/* ─── SETUP SCREEN ─── */
+#setupScreen{gap:18px;justify-content:center;min-height:90vh}
+.setup-title{font-size:clamp(28px,5vw,42px);font-weight:900;text-align:center;background:linear-gradient(135deg,var(--gold),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.setup-sub{text-align:center;font-size:clamp(14px,2.2vw,18px);opacity:.85;margin-bottom:4px}
+.setup-box{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:20px;width:min(520px,94%)}
+.setup-box h3{font-size:18px;margin-bottom:12px;color:var(--gold)}
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.model-btn{padding:14px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);color:var(--text);font-weight:700;font-size:15px;transition:.2s}
+.model-btn:hover,.model-btn.sel{background:var(--teal-dark);border-color:var(--teal);color:#fff}
+.model-btn .ico{font-size:28px;display:block;margin-bottom:4px}
+
+.player-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.player-row label{font-weight:700;min-width:70px;font-size:15px}
+.player-row input{flex:1;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-family:'Nunito',sans-serif}
+.player-row input::placeholder{color:rgba(255,255,255,.35)}
+.add-player-btn{background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.2);border-radius:10px;padding:10px;color:var(--teal);font-weight:700;font-size:14px;width:100%;transition:.2s}
+.add-player-btn:hover{background:rgba(0,180,216,.15)}
+.remove-btn{background:var(--accent);color:#fff;border-radius:8px;width:32px;height:32px;font-size:18px;font-weight:900;flex-shrink:0}
+
+.start-btn{padding:16px 48px;border-radius:14px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;font-size:20px;font-weight:900;letter-spacing:.5px;box-shadow:0 6px 20px rgba(0,180,216,.35);transition:.2s}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,180,216,.45)}
+.start-btn:disabled{opacity:.4;pointer-events:none}
+
+/* ─── GAME SCREEN ─── */
+#gameScreen{height:100vh;max-height:100vh;overflow:hidden}
+.game-hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,.3);border-radius:12px;margin-bottom:6px;width:100%;flex-shrink:0}
+.hud-left{display:flex;gap:14px;align-items:center}
+.hud-player{font-weight:800;font-size:clamp(14px,2.2vw,18px)}
+.hud-player .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.hud-score{font-size:13px;opacity:.8}
+.hud-right{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:700}
+.hud-timer{background:var(--accent);padding:4px 12px;border-radius:8px;font-weight:800}
+.hud-round{opacity:.8}
+
+/* Board area */
+.board-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.chain-scroll{flex:0 0 auto;max-height:38vh;overflow-y:auto;overflow-x:auto;padding:8px;background:rgba(0,0,0,.2);border-radius:12px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.chain{display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:center;min-height:60px}
+
+/* Dominoes */
+.domino{display:flex;border-radius:10px;background:linear-gradient(145deg,#fff,#e8e0d0);box-shadow:0 3px 10px rgba(0,0,0,.3);overflow:hidden;flex-shrink:0;border:2px solid #c4b896}
+.domino.vertical{flex-direction:column;width:54px;height:108px}
+.domino.horizontal{flex-direction:row;width:108px;height:54px}
+.domino-half{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.domino.vertical .domino-half{border-bottom:2px dotted #b8a87a}
+.domino.vertical .domino-half:last-child{border-bottom:none}
+.domino.horizontal .domino-half{border-right:2px dotted #b8a87a}
+.domino.horizontal .domino-half:last-child{border-right:none}
+.domino .frac-text{font-size:16px;font-weight:900;color:#2a1b13}
+
+/* Player hand */
+.hand-area{flex:1;min-height:0;display:flex;flex-direction:column}
+.hand-label{font-size:14px;font-weight:700;opacity:.7;margin-bottom:4px;text-align:center;flex-shrink:0}
+.hand-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px;-webkit-overflow-scrolling:touch}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start}
+.hand .domino{cursor:pointer;transition:.15s;position:relative}
+.hand .domino:hover{transform:translateY(-4px);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.hand .domino.selected{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal),0 6px 18px rgba(0,180,216,.4);transform:translateY(-6px)}
+
+/* Placement targets */
+.place-target{width:54px;min-height:54px;border:3px dashed var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:pulse 1.5s infinite;background:rgba(245,166,35,.08)}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+.place-target:hover{background:rgba(245,166,35,.2)}
+
+/* Actions row */
+.actions-row{display:flex;gap:10px;padding:6px 0;flex-shrink:0;justify-content:center;flex-wrap:wrap}
+.act-btn{padding:10px 20px;border-radius:10px;font-weight:800;font-size:14px;color:#fff;transition:.2s}
+.btn-draw{background:var(--teal-dark)}
+.btn-skip{background:rgba(255,255,255,.12)}
+.btn-flip{background:var(--panel)}
+
+/* ─── Canvas for visual fraction models ─── */
+.model-canvas{display:block}
+
+/* ─── RESULT SCREEN ─── */
+#resultScreen{gap:20px;justify-content:center;min-height:90vh}
+.result-title{font-size:clamp(28px,5vw,40px);font-weight:900;text-align:center;color:var(--gold)}
+.podium{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.podium-card{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:20px 28px;text-align:center;min-width:140px}
+.podium-card.first{border-color:var(--gold);background:rgba(245,166,35,.1);transform:scale(1.08)}
+.podium-rank{font-size:32px;font-weight:900}
+.podium-name{font-size:18px;font-weight:800;margin:6px 0}
+.podium-score{font-size:14px;opacity:.8}
+.name-entry{display:flex;flex-direction:column;gap:8px;width:min(400px,90%)}
+.name-entry label{font-weight:700;font-size:15px}
+.name-entry input{padding:12px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-family:'Nunito',sans-serif}
+.save-btn{padding:14px 36px;border-radius:12px;background:linear-gradient(135deg,var(--green),#048a6a);color:#fff;font-size:17px;font-weight:900;box-shadow:0 6px 20px rgba(6,214,160,.3)}
+.save-btn:disabled{opacity:.4;pointer-events:none}
+.play-again-btn{padding:12px 32px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--teal);font-weight:800;font-size:15px;border:2px solid var(--teal)}
+
+/* Feedback toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:12px;font-weight:800;font-size:16px;z-index:999;pointer-events:none;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.toast.good{background:var(--correct);color:#fff}
+.toast.bad{background:var(--wrong);color:#fff}
+.toast.info{background:var(--teal);color:#fff}
+
+/* Scrollbar styling */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.1);border-radius:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+</style>
+<style>:root{--grade:#F2A5CE;--deep:#611240;--cream:#fffdf7;--clay:inset 2px 3px 4px #ffffffb3,inset -3px -5px 7px #24122221,0 5px 0 color-mix(in srgb,var(--deep) 42%,transparent),0 10px 20px #32212c20}
+body{background:radial-gradient(ellipse at top left,var(--cream),transparent 65%),var(--grade)!important;font-family:'Avenir Next',Arial,sans-serif}
+h1,h2,h3,.brand-font,.game-title{font-family:'Avenir Next',Arial,sans-serif!important;font-weight:900;letter-spacing:-.025em}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:4px solid #1471b8;outline-offset:3px}
+button:not(:disabled){cursor:pointer}
+.setup-box,.mode-card,.play-card,.stat-box,.win-card,.topbar,.question-card,.results-card,main.rounded-3xl,.card,.passage,.card-front,.card-back,.backface-hidden,.dialogue-panel,#cabinet,.btn-touch,.rounded-2xl.shadow-lg{border:3px solid color-mix(in srgb,var(--deep) 45%,white);border-radius:22px;box-shadow:var(--clay)!important}
+button:not(.remove-btn):not(.crossword-cell),select{box-shadow:inset 1px 2px 2px #ffffff69,inset -1px -3px 4px #0002,0 3px 0 #29192844;border-radius:14px}
+button:active:not(:disabled){translate:0 2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root{--bg-dark:#321128;--bg-mid:#611240;--panel:#52203f;--gold:#ffcbe4;--gold-light:#fff0f8;--teal:#ef9cc9;--teal-dark:#7d2858}#setupScreen,#resultScreen{background:linear-gradient(140deg,#38192f,#611240)}.player-row label{min-width:7em;color:white}.setup-title{color:#ffe1f0}</style></head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ════════════ SETUP SCREEN ════════════ -->
+<div class="screen active" id="setupScreen">
+  <div class="setup-title">Fraction Dominoes</div>
+  <div class="setup-sub">Match equivalent fractions using visual models</div>
+
+  <div class="setup-box">
+    <h3>Choose a Model</h3>
+    <div class="model-grid" id="modelGrid">
+      <button class="model-btn" data-model="numberline"><span class="ico">📏</span>Number Lines</button>
+      <button class="model-btn" data-model="tape"><span class="ico">📊</span>Tape Diagrams</button>
+      <button class="model-btn" data-model="circle"><span class="ico">🥧</span>Circle Charts</button>
+      <button class="model-btn" data-model="area"><span class="ico">🟦</span>Area Models</button>
+    </div>
+  </div>
+
+  <div class="setup-box" id="playersBox">
+    <h3>Players</h3>
+    <div id="playerInputs"></div>
+    <button class="add-player-btn" id="addPlayerBtn">+ Add Player</button>
+  </div>
+
+  <button class="start-btn" id="startGameBtn" disabled>Start Game</button>
+</div>
+
+<!-- ════════════ GAME SCREEN ════════════ -->
+<div class="screen" id="gameScreen">
+  <div class="game-hud">
+    <div class="hud-left">
+      <span class="hud-player" id="hudPlayer"></span>
+      <span class="hud-score" id="hudScores"></span>
+    </div>
+    <div class="hud-right">
+      <span class="hud-round" id="hudRound"></span>
+      <span class="hud-timer" id="hudTimer">--:--</span>
+    </div>
+  </div>
+  <div class="board-area">
+    <div class="chain-scroll" id="chainScroll"><div class="chain" id="chain"></div></div>
+    <div class="hand-area">
+      <div class="hand-label" id="handLabel">Your Hand</div>
+      <div class="hand-scroll"><div class="hand" id="hand"></div></div>
+    </div>
+    <div class="actions-row">
+      <button class="act-btn btn-draw" id="drawBtn">Draw Tile</button>
+      <button class="act-btn btn-flip" id="flipBtn">Flip Selected</button>
+      <button class="act-btn btn-skip" id="skipBtn">Pass Turn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ RESULT SCREEN ════════════ -->
+<div class="screen" id="resultScreen">
+  <div class="result-title">Game Over!</div>
+  <div class="podium" id="podium"></div>
+  <button class="play-again-btn" id="playAgainBtn">Play Again</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  FRACTION DOMINOES – MAIN GAME ENGINE
+// ═══════════════════════════════════════════
+
+// ── Fraction bank ──
+const FRACTION_FAMILIES = [
+  // family: array of equivalent fractions [num, den]
+  [[1,2],[2,4],[3,6],[4,8],[5,10]],
+  [[1,3],[2,6],[3,9]],
+  [[2,3],[4,6],[6,9]],
+  [[1,4],[2,8],[3,12]],
+  [[3,4],[6,8],[9,12]],
+  [[1,5],[2,10]],
+  [[2,5],[4,10]],
+  [[3,5],[6,10]],
+  [[4,5],[8,10]],
+  [[1,6],[2,12]],
+  [[5,6],[10,12]],
+  [[1,8],[2,16 > 12 ? null : 16]].map(f=>f).filter(f=>f&&f[1]<=12), // skip if > 12
+  [[3,8]],
+  [[5,8]],
+  [[7,8]],
+  [[1,10]],
+  [[3,10]],
+  [[7,10]],
+  [[9,10]],
+  // Over-1 fractions
+  [[3,2],[6,4]],
+  [[5,4],[10,8]],
+  [[4,3],[8,6]],
+  [[7,6]],
+  [[5,3],[10,6]],
+];
+
+// Clean up any nulls from the filter above
+const FAMILIES = FRACTION_FAMILIES.map(f => f.filter(p => p && p[1] <= 12 && p[0] !== null)).filter(f => f.length > 0);
+
+// Get the canonical (simplified) form
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+function simplify(n, d) { const g = gcd(Math.abs(n), Math.abs(d)); return [n/g, d/g]; }
+function fracId(n, d) { const [sn, sd] = simplify(n, d); return `${sn}/${sd}`; }
+function fracEqual(a, b) { return fracId(a[0], a[1]) === fracId(b[0], b[1]); }
+function fracValue(n, d) { return n / d; }
+
+// Pick a random fraction from the bank
+function randFrac() {
+  const fam = FAMILIES[Math.floor(Math.random() * FAMILIES.length)];
+  return fam[Math.floor(Math.random() * fam.length)];
+}
+
+// Build the domino set: pairs of fractions
+function buildDominoes(count) {
+  const dominoes = [];
+  const used = new Set();
+  let attempts = 0;
+  while (dominoes.length < count && attempts < 2000) {
+    attempts++;
+    const a = randFrac();
+    const b = randFrac();
+    const key = `${a[0]}/${a[1]}-${b[0]}/${b[1]}`;
+    const keyR = `${b[0]}/${b[1]}-${a[0]}/${a[1]}`;
+    if (used.has(key) || used.has(keyR)) continue;
+    // Ensure at least some dominoes have matching families for playability
+    used.add(key);
+    dominoes.push({ top: [...a], bottom: [...b], id: dominoes.length });
+  }
+  return dominoes;
+}
+
+// Shuffle
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── Visual model drawing ──
+const MODEL = { current: 'numberline' };
+
+function drawFractionModel(canvas, num, den, size = 48) {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const type = MODEL.current;
+  if (type === 'numberline') drawNumberLine(ctx, num, den, size);
+  else if (type === 'tape') drawTape(ctx, num, den, size);
+  else if (type === 'circle') drawCircle(ctx, num, den, size);
+  else if (type === 'area') drawArea(ctx, num, den, size);
+}
+
+function drawNumberLine(ctx, num, den, s) {
+  const pad = 6;
+  const y = s * 0.65;
+  const left = pad;
+  const right = s - pad;
+  const len = right - left;
+
+  // Line
+  ctx.strokeStyle = '#2a1b13';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(left, y);
+  ctx.lineTo(right, y);
+  ctx.stroke();
+
+  // Tick marks
+  const maxVal = num > den ? Math.ceil(num / den) + 0 : 1;
+  const totalTicks = den * maxVal;
+  for (let i = 0; i <= totalTicks; i++) {
+    const x = left + (i / totalTicks) * len;
+    const isWhole = i % den === 0;
+    ctx.beginPath();
+    ctx.moveTo(x, y - (isWhole ? 8 : 4));
+    ctx.lineTo(x, y + (isWhole ? 8 : 4));
+    ctx.lineWidth = isWhole ? 2.5 : 1;
+    ctx.stroke();
+  }
+
+  // 0 and end labels
+  ctx.fillStyle = '#2a1b13';
+  ctx.font = `bold ${Math.max(8, s * 0.17)}px Nunito`;
+  ctx.textAlign = 'center';
+  ctx.fillText('0', left, y + 18);
+  ctx.fillText(maxVal === 1 ? '1' : String(maxVal), right, y + 18);
+
+  // Marker dot
+  const markerX = left + (num / (den * maxVal)) * len;
+  ctx.fillStyle = '#e94560';
+  ctx.beginPath();
+  ctx.arc(markerX, y, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Fraction label on top
+  ctx.fillStyle = '#e94560';
+  ctx.font = `bold ${Math.max(9, s * 0.2)}px Nunito`;
+  ctx.fillText(`${num}`, s / 2, 14);
+  ctx.fillRect(s / 2 - 8, 16, 16, 1.5);
+  ctx.fillText(`${den}`, s / 2, 28);
+}
+
+function drawTape(ctx, num, den, s) {
+  const pad = 4;
+  const w = s - pad * 2;
+  const h = s * 0.3;
+  const top = s * 0.38;
+
+  // Outline
+  ctx.strokeStyle = '#2a1b13';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, top, w, h);
+
+  // Segments
+  const maxParts = Math.max(den, num);
+  const segW = w / den;
+  for (let i = 0; i < den; i++) {
+    ctx.fillStyle = i < num ? 'rgba(0,180,216,.45)' : 'rgba(255,255,255,.3)';
+    ctx.fillRect(pad + i * segW, top, segW, h);
+    if (i > 0) {
+      ctx.beginPath();
+      ctx.moveTo(pad + i * segW, top);
+      ctx.lineTo(pad + i * segW, top + h);
+      ctx.strokeStyle = '#2a1b13';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#2a1b13';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, top, w, h);
+
+  // Label
+  ctx.fillStyle = '#2a1b13';
+  ctx.font = `bold ${Math.max(9, s * 0.2)}px Nunito`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${num}`, s / 2, top - 6);
+  ctx.fillRect(s / 2 - 8, top - 4, 16, 1.5);
+  ctx.fillText(`${den}`, s / 2, top + h + 14);
+}
+
+function drawCircle(ctx, num, den, s) {
+  const cx = s / 2;
+  const cy = s / 2 + 2;
+  const r = s * 0.34;
+
+  for (let i = 0; i < den; i++) {
+    const startAngle = -Math.PI / 2 + (i / den) * Math.PI * 2;
+    const endAngle = -Math.PI / 2 + ((i + 1) / den) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = i < num ? 'rgba(0,180,216,.5)' : 'rgba(255,255,255,.4)';
+    ctx.fill();
+    ctx.strokeStyle = '#2a1b13';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Label below
+  ctx.fillStyle = '#2a1b13';
+  ctx.font = `bold ${Math.max(8, s * 0.17)}px Nunito`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${num}/${den}`, cx, s - 2);
+}
+
+function drawArea(ctx, num, den, s) {
+  const pad = 4;
+  const totalW = s - pad * 2;
+  const totalH = s * 0.5;
+  const top = s * 0.2;
+
+  // Determine grid layout
+  let cols, rows;
+  if (den <= 5) { cols = den; rows = 1; }
+  else if (den <= 8) { cols = Math.ceil(den / 2); rows = 2; }
+  else { cols = Math.ceil(den / 3); rows = 3; }
+
+  const cellW = totalW / cols;
+  const cellH = totalH / rows;
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (idx >= den) break;
+      const x = pad + c * cellW;
+      const y2 = top + r * cellH;
+      ctx.fillStyle = idx < num ? 'rgba(0,180,216,.45)' : 'rgba(255,255,255,.3)';
+      ctx.fillRect(x, y2, cellW - 1, cellH - 1);
+      ctx.strokeStyle = '#2a1b13';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y2, cellW - 1, cellH - 1);
+      idx++;
+    }
+  }
+
+  ctx.fillStyle = '#2a1b13';
+  ctx.font = `bold ${Math.max(8, s * 0.18)}px Nunito`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${num}/${den}`, s / 2, s - 2);
+}
+
+// ── Toast ──
+let toastTimeout;
+function showToast(msg, type = 'info', dur = 2000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.className = 'toast', dur);
+}
+
+// ── Color palette for players ──
+const PLAYER_COLORS = ['#e94560', '#00b4d8', '#06d6a0', '#f5a623', '#a855f7'];
+
+// ═══════════════════════════════════════════
+//  SETUP SCREEN LOGIC
+// ═══════════════════════════════════════════
+const setupScreen = document.getElementById('setupScreen');
+const gameScreen = document.getElementById('gameScreen');
+const resultScreen = document.getElementById('resultScreen');
+const playerInputsEl = document.getElementById('playerInputs');
+const addPlayerBtn = document.getElementById('addPlayerBtn');
+const startGameBtn = document.getElementById('startGameBtn');
+const modelGrid = document.getElementById('modelGrid');
+
+let playerCount = 0;
+const MAX_PLAYERS = 5;
+
+function addPlayer() {
+  if (playerCount >= MAX_PLAYERS) return;
+  playerCount++;
+  const row = document.createElement('div');
+  row.className = 'player-row';
+  row.innerHTML = `
+    <label>Player ${playerCount}</label>
+    ${playerCount > 1 ? '<button class="remove-btn" type="button">&times;</button>' : ''}
+  `;
+  if (playerCount > 1) {
+    row.querySelector('.remove-btn').addEventListener('click', () => {
+      row.remove();
+      reindexPlayers();
+    });
+  }
+  playerInputsEl.appendChild(row);
+  updateStartBtn();
+  if (playerCount >= MAX_PLAYERS) addPlayerBtn.style.display = 'none';
+}
+
+function reindexPlayers() {
+  const rows = playerInputsEl.querySelectorAll('.player-row');
+  playerCount = rows.length;
+  rows.forEach((r, i) => {
+    r.querySelector('label').textContent = `Player ${i+1}`;
+
+
+  });
+  if (playerCount < MAX_PLAYERS) addPlayerBtn.style.display = '';
+  updateStartBtn();
+}
+
+function updateStartBtn() {
+  startGameBtn.disabled = !(playerCount >= 1 && MODEL.current);
+}
+
+addPlayer(); // Start with 1 player
+
+addPlayerBtn.addEventListener('click', addPlayer);
+playerInputsEl.addEventListener('input', updateStartBtn);
+
+// Model selection
+modelGrid.querySelectorAll('.model-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    modelGrid.querySelectorAll('.model-btn').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    MODEL.current = btn.dataset.model;
+    updateStartBtn();
+  });
+});
+
+// ═══════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════
+let G = {};
+
+function initGame() {
+  const names = Array.from({length: playerCount}, (_, i) => 'Player ' + (i + 1));
+
+  // Build dominoes: enough for a good game
+  const totalDominoes = Math.max(48, names.length * 12 + 16);
+  let pool = buildDominoes(totalDominoes);
+
+  // Ensure playability: add guaranteed matching pairs
+  const guaranteedPairs = [];
+  for (const fam of FAMILIES) {
+    if (fam.length >= 2) {
+      for (let i = 0; i < fam.length - 1; i++) {
+        guaranteedPairs.push({ top: [...fam[i]], bottom: [...fam[i+1]], id: pool.length + guaranteedPairs.length });
+      }
+    }
+  }
+  pool = pool.concat(guaranteedPairs);
+  shuffle(pool);
+
+  // Deal hands
+  const handSize = 7;
+  const hands = [];
+  for (let p = 0; p < names.length; p++) {
+    hands.push(pool.splice(0, handSize));
+  }
+
+  G = {
+    players: names.map((name, i) => ({ name, color: PLAYER_COLORS[i], score: 0, passes: 0 })),
+    hands,
+    drawPile: pool,
+    chain: [],          // array of placed dominos: { domino, topEnd, bottomEnd }
+    leftEnd: null,      // fraction at left end of chain
+    rightEnd: null,     // fraction at right end of chain
+    currentPlayer: 0,
+    selectedDomino: null,
+    consecutivePasses: 0,
+    totalTurns: 0,
+    maxTurns: names.length * 18,  // enough for 20-30 min
+    timeLeft: 25 * 60,  // 25 minutes
+    timerInterval: null,
+    gameOver: false
+  };
+}
+
+// ═══════════════════════════════════════════
+//  GAME RENDERING
+// ═══════════════════════════════════════════
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderHUD() {
+  const p = G.players[G.currentPlayer];
+  document.getElementById('hudPlayer').innerHTML = `<span class="dot" style="background:${p.color}"></span>${p.name}'s Turn`;
+  document.getElementById('hudScores').textContent = G.players.map(pl => `${pl.name}: ${pl.score}`).join('  |  ');
+  document.getElementById('hudRound').textContent = `Turn ${G.totalTurns + 1}`;
+  updateTimer();
+}
+
+function updateTimer() {
+  const m = Math.floor(G.timeLeft / 60);
+  const s = G.timeLeft % 60;
+  document.getElementById('hudTimer').textContent = `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function createDominoEl(domino, orientation = 'vertical', size = 48) {
+  const div = document.createElement('div');
+  div.className = `domino ${orientation}`;
+  div.dataset.id = domino.id;
+
+  const topHalf = document.createElement('div');
+  topHalf.className = 'domino-half';
+  const topCanvas = document.createElement('canvas');
+  topCanvas.className = 'model-canvas';
+  drawFractionModel(topCanvas, domino.top[0], domino.top[1], size);
+  topHalf.appendChild(topCanvas);
+
+  const botHalf = document.createElement('div');
+  botHalf.className = 'domino-half';
+  const botCanvas = document.createElement('canvas');
+  botCanvas.className = 'model-canvas';
+  drawFractionModel(botCanvas, domino.bottom[0], domino.bottom[1], size);
+  botHalf.appendChild(botCanvas);
+
+  div.appendChild(topHalf);
+  div.appendChild(botHalf);
+  return div;
+}
+
+function renderChain() {
+  const chainEl = document.getElementById('chain');
+  chainEl.innerHTML = '';
+
+  if (G.chain.length === 0) {
+    // Show placement target for first tile
+    const target = document.createElement('div');
+    target.className = 'place-target';
+    target.textContent = '?';
+    target.addEventListener('click', () => placeSelected('first'));
+    chainEl.appendChild(target);
+    return;
+  }
+
+  // Left placement target
+  const leftTarget = document.createElement('div');
+  leftTarget.className = 'place-target';
+  leftTarget.textContent = '+';
+  leftTarget.addEventListener('click', () => placeSelected('left'));
+  chainEl.appendChild(leftTarget);
+
+  // Placed dominoes
+  G.chain.forEach(entry => {
+    const el = createDominoEl(entry.domino, 'horizontal', 44);
+    el.style.pointerEvents = 'none';
+    chainEl.appendChild(el);
+  });
+
+  // Right placement target
+  const rightTarget = document.createElement('div');
+  rightTarget.className = 'place-target';
+  rightTarget.textContent = '+';
+  rightTarget.addEventListener('click', () => placeSelected('right'));
+  chainEl.appendChild(rightTarget);
+
+  // Scroll to end
+  const scroll = document.getElementById('chainScroll');
+  scroll.scrollLeft = scroll.scrollWidth;
+}
+
+function renderHand() {
+  const handEl = document.getElementById('hand');
+  handEl.innerHTML = '';
+  const hand = G.hands[G.currentPlayer];
+  document.getElementById('handLabel').textContent = `${G.players[G.currentPlayer].name}'s Hand (${hand.length} tiles)`;
+
+  hand.forEach((domino, idx) => {
+    const el = createDominoEl(domino, 'vertical', 48);
+    el.dataset.handIdx = idx;
+    if (G.selectedDomino !== null && G.selectedDomino === idx) {
+      el.classList.add('selected');
+    }
+    el.addEventListener('click', () => {
+      G.selectedDomino = (G.selectedDomino === idx) ? null : idx;
+      renderHand();
+    });
+    handEl.appendChild(el);
+  });
+}
+
+function renderGame() {
+  renderHUD();
+  renderChain();
+  renderHand();
+}
+
+// ═══════════════════════════════════════════
+//  GAME LOGIC
+// ═══════════════════════════════════════════
+
+function placeSelected(position) {
+  if (G.selectedDomino === null) {
+    showToast('Select a tile from your hand first!', 'bad');
+    return;
+  }
+
+  const hand = G.hands[G.currentPlayer];
+  const domino = hand[G.selectedDomino];
+
+  if (position === 'first') {
+    // First tile — always valid
+    G.chain.push({ domino, topEnd: domino.top, bottomEnd: domino.bottom });
+    G.leftEnd = domino.top;
+    G.rightEnd = domino.bottom;
+    hand.splice(G.selectedDomino, 1);
+    G.selectedDomino = null;
+    G.players[G.currentPlayer].score += 10;
+    showToast('First tile placed! +10 pts', 'good');
+    checkEndTurn();
+    return;
+  }
+
+  // Check if either end of the domino matches
+  const targetFrac = position === 'left' ? G.leftEnd : G.rightEnd;
+
+  // Try both orientations
+  let matchEnd = null; // which end of domino matches: 'top' or 'bottom'
+  if (fracEqual(domino.top, targetFrac)) matchEnd = 'top';
+  else if (fracEqual(domino.bottom, targetFrac)) matchEnd = 'bottom';
+
+  if (!matchEnd) {
+    showToast('That fraction doesn\'t match! Look for equivalent fractions.', 'bad');
+    return;
+  }
+
+  // Calculate points based on difficulty
+  const [sn, sd] = simplify(targetFrac[0], targetFrac[1]);
+  const matchingFrac = matchEnd === 'top' ? domino.top : domino.bottom;
+  const otherFrac = matchEnd === 'top' ? domino.bottom : domino.top;
+  const isSameFraction = (matchingFrac[0] === targetFrac[0] && matchingFrac[1] === targetFrac[1]);
+  const points = isSameFraction ? 10 : 15; // More points for matching non-identical equivalent fractions
+
+  if (position === 'left') {
+    // Place on left: matching end connects to chain, other end becomes new left
+    if (matchEnd === 'top') {
+      G.chain.unshift({ domino, topEnd: domino.bottom, bottomEnd: domino.top });
+      G.leftEnd = domino.bottom;
+    } else {
+      G.chain.unshift({ domino, topEnd: domino.top, bottomEnd: domino.bottom });
+      G.leftEnd = domino.top;
+    }
+  } else {
+    // Place on right
+    if (matchEnd === 'top') {
+      G.chain.push({ domino, topEnd: domino.top, bottomEnd: domino.bottom });
+      G.rightEnd = domino.bottom;
+    } else {
+      G.chain.push({ domino, topEnd: domino.bottom, bottomEnd: domino.top });
+      G.rightEnd = domino.top;
+    }
+  }
+
+  hand.splice(G.selectedDomino, 1);
+  G.selectedDomino = null;
+  G.players[G.currentPlayer].score += points;
+  G.consecutivePasses = 0;
+  showToast(`Match! +${points} pts`, 'good');
+  checkEndTurn();
+}
+
+function flipSelected() {
+  if (G.selectedDomino === null) {
+    showToast('Select a tile first!', 'info');
+    return;
+  }
+  const hand = G.hands[G.currentPlayer];
+  const d = hand[G.selectedDomino];
+  [d.top, d.bottom] = [d.bottom, d.top];
+  renderHand();
+  showToast('Tile flipped!', 'info');
+}
+
+function drawTile() {
+  if (G.drawPile.length === 0) {
+    showToast('Draw pile is empty!', 'bad');
+    return;
+  }
+  const tile = G.drawPile.pop();
+  G.hands[G.currentPlayer].push(tile);
+  G.players[G.currentPlayer].score -= 2; // Small penalty for drawing
+  showToast('Drew a tile (-2 pts)', 'info');
+  renderHand();
+}
+
+function passTurn() {
+  G.consecutivePasses++;
+  G.players[G.currentPlayer].passes++;
+  if (G.consecutivePasses >= G.players.length) {
+    // Everyone passed — check if anyone can play, if not end
+    showToast('All players passed! Game ends.', 'info', 2500);
+    setTimeout(endGame, 1500);
+    return;
+  }
+  showToast(`${G.players[G.currentPlayer].name} passed`, 'info');
+  nextPlayer();
+}
+
+function checkEndTurn() {
+  const hand = G.hands[G.currentPlayer];
+  if (hand.length === 0) {
+    // This player wins with a bonus
+    G.players[G.currentPlayer].score += 25;
+    showToast(`${G.players[G.currentPlayer].name} played all tiles! +25 bonus!`, 'good', 3000);
+    setTimeout(endGame, 2000);
+    return;
+  }
+  nextPlayer();
+}
+
+function nextPlayer() {
+  G.totalTurns++;
+  if (G.totalTurns >= G.maxTurns) {
+    endGame();
+    return;
+  }
+  G.currentPlayer = (G.currentPlayer + 1) % G.players.length;
+  G.selectedDomino = null;
+  renderGame();
+
+  // Brief transition
+  showToast(`${G.players[G.currentPlayer].name}'s turn!`, 'info', 1200);
+}
+
+function endGame() {
+  G.gameOver = true;
+  clearInterval(G.timerInterval);
+  showScreen('resultScreen');
+  renderResults();
+}
+
+function startTimer() {
+  G.timerInterval = setInterval(() => {
+    if (G.gameOver) { clearInterval(G.timerInterval); return; }
+    G.timeLeft--;
+    updateTimer();
+    if (G.timeLeft <= 0) {
+      showToast('Time\'s up!', 'bad', 3000);
+      endGame();
+    }
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════
+//  RESULTS SCREEN
+// ═══════════════════════════════════════════
+
+function renderResults() {
+  // Subtract points for remaining tiles
+  G.players.forEach((p, i) => {
+    const remaining = G.hands[i].length;
+    p.score -= remaining * 5;
+    if (p.score < 0) p.score = 0;
+  });
+
+  // Sort by score desc
+  const ranked = G.players.map((p, i) => ({ ...p, idx: i })).sort((a, b) => b.score - a.score);
+  const medals = ['🥇', '🥈', '🥉', '4th', '5th'];
+
+  const podiumEl = document.getElementById('podium');
+  podiumEl.innerHTML = '';
+  ranked.forEach((p, rank) => {
+    const card = document.createElement('div');
+    card.className = 'podium-card' + (rank === 0 ? ' first' : '');
+    card.innerHTML = `
+      <div class="podium-rank">${medals[rank] || ''}</div>
+      <div class="podium-name" style="color:${p.color}">${p.name}</div>
+      <div class="podium-score">${p.score} points</div>
+    `;
+    podiumEl.appendChild(card);
+  });
+
+}
+
+startGameBtn.addEventListener('click', () => {
+  initGame();
+  showScreen('gameScreen');
+  renderGame();
+  startTimer();
+});
+
+document.getElementById('drawBtn').addEventListener('click', drawTile);
+document.getElementById('flipBtn').addEventListener('click', flipSelected);
+document.getElementById('skipBtn').addEventListener('click', passTurn);
+document.getElementById('playAgainBtn').addEventListener('click', () => {
+  showScreen('setupScreen');
+});
+</script>
+</body>
+</html>
