@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fraction Dominoes - Match & Master</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
@@ -143,7 +143,34 @@ button:not(:disabled){cursor:pointer}
 button:not(.remove-btn):not(.crossword-cell),select{box-shadow:inset 1px 2px 2px #ffffff69,inset -1px -3px 4px #0002,0 3px 0 #29192844;border-radius:14px}
 button:active:not(:disabled){translate:0 2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-:root{--bg-dark:#321128;--bg-mid:#611240;--panel:#52203f;--gold:#ffcbe4;--gold-light:#fff0f8;--teal:#ef9cc9;--teal-dark:#7d2858}#setupScreen,#resultScreen{background:linear-gradient(140deg,#38192f,#611240)}.player-row label{min-width:7em;color:white}.setup-title{color:#ffe1f0}</style></head>
+:root{--bg-dark:#321128;--bg-mid:#611240;--panel:#52203f;--gold:#ffcbe4;--gold-light:#fff0f8;--teal:#ef9cc9;--teal-dark:#7d2858}#setupScreen,#resultScreen{background:linear-gradient(140deg,#38192f,#611240)}.player-row label{min-width:7em;color:white}.setup-title{color:#ffe1f0}
+html,body{height:auto;min-height:100%;overflow:visible}
+body{align-items:center;justify-content:flex-start;padding:clamp(8px,1.3vw,22px);color:#321529}
+.screen{max-width:1520px}
+#setupScreen,#resultScreen{min-height:calc(100svh - 32px);padding:20px 12px;border-radius:22px;color:#fff}
+.setup-title{background:none;-webkit-text-fill-color:white;font-size:clamp(36px,5vw,64px)}
+.setup-sub,.player-row label,.add-player-btn,.model-btn{font-size:clamp(17px,1.55vw,23px)}
+.setup-box{width:min(760px,100%);background:#50213e}.setup-box h3{font-size:24px}
+.start-btn{background:#f8c3e0;color:#421631}
+#gameScreen{--half:clamp(96px,9vw,148px);height:auto;max-height:none;overflow:visible}
+.game-hud{background:#4b1638;color:white;padding:14px 18px;gap:12px;flex-wrap:wrap}
+.hud-left,.hud-right{flex-wrap:wrap}.hud-player,.hud-right,.hud-score{font-size:clamp(17px,1.5vw,24px);opacity:1}.hud-round{opacity:1}.hud-timer{background:#ffdaec;color:#451432}
+.board-area{display:block;width:100%;overflow:visible}.board-title,.hand-label{text-align:left;font-size:clamp(22px,2vw,32px);color:#421432;font-weight:850;opacity:1;margin:14px 0 8px}
+.chain-scroll,.hand-scroll{max-height:none;overflow:visible;padding:12px;border-radius:19px}
+.chain-scroll{background:#552641}.chain{justify-content:flex-start;gap:8px;min-height:var(--half)}
+.hand-scroll{background:#fff8fc;border:2px solid #bb85a3}.hand{gap:clamp(8px,1vw,16px);justify-content:flex-start}
+.domino{background:#fffdf7;border:3px solid #705165;color:#211722;padding:0}
+.domino.vertical{width:var(--half);height:calc(2 * var(--half))}
+.domino.horizontal{width:calc(2 * var(--half));height:var(--half)}
+.domino-half{flex-direction:column;min-width:0;min-height:0;padding:3px;gap:0}
+.domino-half svg{display:block;width:100%;height:60%;flex:none}
+.fraction-value{font:800 clamp(27px,2.4vw,40px)/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.hand .domino.selected{border-color:#55143b;outline:4px solid #a72e78;outline-offset:2px;transform:none}
+.place-target{width:auto;min-width:52px;min-height:64px;padding:8px;font-size:24px;font-weight:800;color:white;animation:none}
+.actions-row{gap:12px;padding:16px 0}.act-btn,.play-again-btn{font-size:clamp(18px,1.6vw,24px);padding:12px 18px}.btn-skip{background:#513248}
+.toast.info{background:#52203f}.toast.good{background:#195636}.toast.bad{background:#90253c}
+@media(max-width:600px){#gameScreen{--half:clamp(86px,24vw,110px)}.actions-row{gap:6px}.act-btn{padding:12px 8px;font-size:16px}.game-hud{padding:10px}.place-target{font-size:19px}.model-btn{padding:8px}.hand .domino:hover{transform:none}}
+</style></head>
 <body>
 
 <div class="toast" id="toast"></div>
@@ -185,7 +212,7 @@ button:active:not(:disabled){translate:0 2px}
     </div>
   </div>
   <div class="board-area">
-    <div class="chain-scroll" id="chainScroll"><div class="chain" id="chain"></div></div>
+    <h2 class="board-title">Board</h2><div class="chain-scroll" id="chainScroll"><div class="chain" id="chain"></div></div>
     <div class="hand-area">
       <div class="hand-label" id="handLabel">Your Hand</div>
       <div class="hand-scroll"><div class="hand" id="hand"></div></div>
@@ -224,7 +251,7 @@ const FRACTION_FAMILIES = [
   [[4,5],[8,10]],
   [[1,6],[2,12]],
   [[5,6],[10,12]],
-  [[1,8],[2,16 > 12 ? null : 16]].map(f=>f).filter(f=>f&&f[1]<=12), // skip if > 12
+  [[1,8]],
   [[3,8]],
   [[5,8]],
   [[7,8]],
@@ -287,167 +314,50 @@ function shuffle(arr) {
 // ── Visual model drawing ──
 const MODEL = { current: 'numberline' };
 
-function drawFractionModel(canvas, num, den, size = 48) {
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
-
-  const type = MODEL.current;
-  if (type === 'numberline') drawNumberLine(ctx, num, den, size);
-  else if (type === 'tape') drawTape(ctx, num, den, size);
-  else if (type === 'circle') drawCircle(ctx, num, den, size);
-  else if (type === 'area') drawArea(ctx, num, den, size);
-}
-
-function drawNumberLine(ctx, num, den, s) {
-  const pad = 6;
-  const y = s * 0.65;
-  const left = pad;
-  const right = s - pad;
-  const len = right - left;
-
-  // Line
-  ctx.strokeStyle = '#2a1b13';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(left, y);
-  ctx.lineTo(right, y);
-  ctx.stroke();
-
-  // Tick marks
-  const maxVal = num > den ? Math.ceil(num / den) + 0 : 1;
-  const totalTicks = den * maxVal;
-  for (let i = 0; i <= totalTicks; i++) {
-    const x = left + (i / totalTicks) * len;
-    const isWhole = i % den === 0;
-    ctx.beginPath();
-    ctx.moveTo(x, y - (isWhole ? 8 : 4));
-    ctx.lineTo(x, y + (isWhole ? 8 : 4));
-    ctx.lineWidth = isWhole ? 2.5 : 1;
-    ctx.stroke();
+function fractionDiagram(num, den) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 64');
+  svg.setAttribute('aria-hidden', 'true');
+  function shape(tag, attrs, text) {
+    const el = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+    if (text !== undefined) el.textContent = text;
+    svg.appendChild(el);
   }
-
-  // 0 and end labels
-  ctx.fillStyle = '#2a1b13';
-  ctx.font = `bold ${Math.max(8, s * 0.17)}px Nunito`;
-  ctx.textAlign = 'center';
-  ctx.fillText('0', left, y + 18);
-  ctx.fillText(maxVal === 1 ? '1' : String(maxVal), right, y + 18);
-
-  // Marker dot
-  const markerX = left + (num / (den * maxVal)) * len;
-  ctx.fillStyle = '#e94560';
-  ctx.beginPath();
-  ctx.arc(markerX, y, 5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Fraction label on top
-  ctx.fillStyle = '#e94560';
-  ctx.font = `bold ${Math.max(9, s * 0.2)}px Nunito`;
-  ctx.fillText(`${num}`, s / 2, 14);
-  ctx.fillRect(s / 2 - 8, 16, 16, 1.5);
-  ctx.fillText(`${den}`, s / 2, 28);
-}
-
-function drawTape(ctx, num, den, s) {
-  const pad = 4;
-  const w = s - pad * 2;
-  const h = s * 0.3;
-  const top = s * 0.38;
-
-  // Outline
-  ctx.strokeStyle = '#2a1b13';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(pad, top, w, h);
-
-  // Segments
-  const maxParts = Math.max(den, num);
-  const segW = w / den;
-  for (let i = 0; i < den; i++) {
-    ctx.fillStyle = i < num ? 'rgba(0,180,216,.45)' : 'rgba(255,255,255,.3)';
-    ctx.fillRect(pad + i * segW, top, segW, h);
-    if (i > 0) {
-      ctx.beginPath();
-      ctx.moveTo(pad + i * segW, top);
-      ctx.lineTo(pad + i * segW, top + h);
-      ctx.strokeStyle = '#2a1b13';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+  const ink = '#242132', fill = '#087787';
+  const wholes = Math.max(1, Math.ceil(num / den));
+  const paint = i => i < num ? fill : '#fff';
+  if (MODEL.current === 'numberline') {
+    const x = i => 9 + 102 * i / (den * wholes);
+    shape('path', {d:'M9 25H111', stroke:ink,'stroke-width':3});
+    for (let i = 0; i <= den * wholes; i++) {
+      const h = i % den === 0 ? 10 : 5;
+      shape('path', {d:'M'+x(i)+' '+(25-h)+'v'+(2*h),stroke:ink,'stroke-width':1.8});
+      if (i % den === 0) shape('text',{x:x(i), y:56,'text-anchor':'middle',fill:ink,'font-size':18,'font-weight':700}, i / den);
+    }
+    shape('circle',{cx:x(num),cy:25,r:5.5,fill:'#a51c54',stroke:'white','stroke-width':1.5});
+  } else {
+    for (let unit = 0; unit < wholes; unit++) {
+      if (MODEL.current === 'circle') {
+        const cx = (unit + 0.5) * 120 / wholes, cy = 32;
+        const r = Math.min(28,54 / wholes);
+        for (let i = 0; i < den; i++) {
+          const angle = j => -Math.PI/2 + j * 2*Math.PI / den;
+          const point = j => [cx+r*Math.cos(angle(j)),cy+r*Math.sin(angle(j))].join(' ');
+          if (den===1) shape('circle',{cx,cy,r,fill:paint(unit*den),stroke:ink,'stroke-width':1.6});
+          else shape('path',{d:'M'+cx+' '+cy+'L'+point(i)+'A'+r+' '+r+' 0 0 1 '+point(i+1)+'Z',fill:paint(unit*den+i),stroke:ink,'stroke-width':1.6});
+        }
+      } else {
+        const rows = MODEL.current==='area' && den%3===0 && den>=6 ? 3 :
+          MODEL.current==='area' && den%2===0 && den>=4 ? 2 : 1;
+        const cols = den / rows, height = wholes===1 ? (MODEL.current==='area' ? 50 : 30) : 24;
+        const top = wholes===1 ? (64-height)/2 : 4+unit*32;
+        for(let i=0;i<den;i++) shape('rect',{x:5+(i%cols)*110/cols,y:top+Math.floor(i/cols)*height/rows,width:110/cols,height:height/rows,fill:paint(unit*den+i),stroke:ink,'stroke-width':1.6});
+      }
     }
   }
-  ctx.strokeStyle = '#2a1b13';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(pad, top, w, h);
-
-  // Label
-  ctx.fillStyle = '#2a1b13';
-  ctx.font = `bold ${Math.max(9, s * 0.2)}px Nunito`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${num}`, s / 2, top - 6);
-  ctx.fillRect(s / 2 - 8, top - 4, 16, 1.5);
-  ctx.fillText(`${den}`, s / 2, top + h + 14);
-}
-
-function drawCircle(ctx, num, den, s) {
-  const cx = s / 2;
-  const cy = s / 2 + 2;
-  const r = s * 0.34;
-
-  for (let i = 0; i < den; i++) {
-    const startAngle = -Math.PI / 2 + (i / den) * Math.PI * 2;
-    const endAngle = -Math.PI / 2 + ((i + 1) / den) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, endAngle);
-    ctx.closePath();
-    ctx.fillStyle = i < num ? 'rgba(0,180,216,.5)' : 'rgba(255,255,255,.4)';
-    ctx.fill();
-    ctx.strokeStyle = '#2a1b13';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
-  // Label below
-  ctx.fillStyle = '#2a1b13';
-  ctx.font = `bold ${Math.max(8, s * 0.17)}px Nunito`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${num}/${den}`, cx, s - 2);
-}
-
-function drawArea(ctx, num, den, s) {
-  const pad = 4;
-  const totalW = s - pad * 2;
-  const totalH = s * 0.5;
-  const top = s * 0.2;
-
-  // Determine grid layout
-  let cols, rows;
-  if (den <= 5) { cols = den; rows = 1; }
-  else if (den <= 8) { cols = Math.ceil(den / 2); rows = 2; }
-  else { cols = Math.ceil(den / 3); rows = 3; }
-
-  const cellW = totalW / cols;
-  const cellH = totalH / rows;
-  let idx = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (idx >= den) break;
-      const x = pad + c * cellW;
-      const y2 = top + r * cellH;
-      ctx.fillStyle = idx < num ? 'rgba(0,180,216,.45)' : 'rgba(255,255,255,.3)';
-      ctx.fillRect(x, y2, cellW - 1, cellH - 1);
-      ctx.strokeStyle = '#2a1b13';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y2, cellW - 1, cellH - 1);
-      idx++;
-    }
-  }
-
-  ctx.fillStyle = '#2a1b13';
-  ctx.font = `bold ${Math.max(8, s * 0.18)}px Nunito`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${num}/${den}`, s / 2, s - 2);
+  return svg;
 }
 
 // ── Toast ──
@@ -600,28 +510,20 @@ function updateTimer() {
   document.getElementById('hudTimer').textContent = `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function createDominoEl(domino, orientation = 'vertical', size = 48) {
-  const div = document.createElement('div');
-  div.className = `domino ${orientation}`;
-  div.dataset.id = domino.id;
-
-  const topHalf = document.createElement('div');
-  topHalf.className = 'domino-half';
-  const topCanvas = document.createElement('canvas');
-  topCanvas.className = 'model-canvas';
-  drawFractionModel(topCanvas, domino.top[0], domino.top[1], size);
-  topHalf.appendChild(topCanvas);
-
-  const botHalf = document.createElement('div');
-  botHalf.className = 'domino-half';
-  const botCanvas = document.createElement('canvas');
-  botCanvas.className = 'model-canvas';
-  drawFractionModel(botCanvas, domino.bottom[0], domino.bottom[1], size);
-  botHalf.appendChild(botCanvas);
-
-  div.appendChild(topHalf);
-  div.appendChild(botHalf);
-  return div;
+function createDominoEl(domino, orientation) {
+  const tile = document.createElement(orientation === 'vertical' ? 'button' : 'div');
+  tile.className = 'domino ' + orientation;
+  tile.dataset.id = domino.id;
+  for (const [num, den] of [domino.top, domino.bottom]) {
+    const half = document.createElement('span');
+    half.className = 'domino-half';
+    const label = document.createElement('span');
+    label.className = 'fraction-value';
+    label.textContent = num + '/' + den;
+    half.append(fractionDiagram(num, den), label);
+    tile.appendChild(half);
+  }
+  return tile;
 }
 
 function renderChain() {
@@ -632,7 +534,7 @@ function renderChain() {
     // Show placement target for first tile
     const target = document.createElement('div');
     target.className = 'place-target';
-    target.textContent = '?';
+    target.textContent = 'Place first tile';
     target.addEventListener('click', () => placeSelected('first'));
     chainEl.appendChild(target);
     return;
@@ -647,7 +549,7 @@ function renderChain() {
 
   // Placed dominoes
   G.chain.forEach(entry => {
-    const el = createDominoEl(entry.domino, 'horizontal', 44);
+    const el = createDominoEl({ ...entry.domino, top: entry.topEnd, bottom: entry.bottomEnd }, 'horizontal');
     el.style.pointerEvents = 'none';
     chainEl.appendChild(el);
   });
@@ -671,7 +573,7 @@ function renderHand() {
   document.getElementById('handLabel').textContent = `${G.players[G.currentPlayer].name}'s Hand (${hand.length} tiles)`;
 
   hand.forEach((domino, idx) => {
-    const el = createDominoEl(domino, 'vertical', 48);
+    const el = createDominoEl(domino, 'vertical');
     el.dataset.handIdx = idx;
     if (G.selectedDomino !== null && G.selectedDomino === idx) {
       el.classList.add('selected');
