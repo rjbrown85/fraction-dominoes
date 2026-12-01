@@ -170,7 +170,7 @@ body{align-items:center;justify-content:flex-start;padding:clamp(8px,1.3vw,22px)
 .actions-row{gap:12px;padding:16px 0}.act-btn,.play-again-btn{font-size:clamp(18px,1.6vw,24px);padding:12px 18px}.btn-skip{background:#513248}
 .toast.info{background:#52203f}.toast.good{background:#195636}.toast.bad{background:#90253c}
 @media(max-width:600px){#gameScreen{--half:clamp(86px,24vw,110px)}.actions-row{gap:6px}.act-btn{padding:12px 8px;font-size:16px}.game-hud{padding:10px}.place-target{font-size:19px}.model-btn{padding:8px}.hand .domino:hover{transform:none}}
-</style><style>:root{--subject-canvas:#F2A5CE;--subject-ink:#611240;--relief:inset 1px 2px 2px #ffffff80,inset -1px -3px 4px #00000015,0 3px 0 #24202445}body{background:var(--subject-canvas)!important;font-family:Arial,sans-serif}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #00668c;outline-offset:3px}button:not(.crossword-cell):not(.letter):not(.segment),.card-front,.card-back,.mode-card,.qcard,.answer,.setup-box,.win-card,.prompt,.glass-panel{border-radius:14px;box-shadow:var(--relief)}#setupScreen,#resultScreen{background:#52203f}.setup-title,.result-title{background:var(--subject-ink)!important;color:#fff!important;font-family:Arial,sans-serif;font-weight:900;letter-spacing:.015em;text-shadow:none!important;line-height:1.12;border-radius:14px;padding:clamp(7px,1vw,14px) clamp(10px,1.4vw,18px)}.setup-box,.hand-scroll,.podium-card{background-color:#fff!important}#setupScreen,#resultScreen{background:var(--subject-canvas)!important;color:#371b2d}.setup-sub,.setup-box h3,.player-row label,.podium-score{color:#371b2d!important;opacity:1}.setup-box .model-btn:not(.sel),.add-player-btn{background:#fff;color:#411932;border:2px solid #9f788e}.play-again-btn{background:var(--subject-ink);color:white}.setup-title,.result-title{width:min(760px,94%)}</style></head>
+</style><style>:root{--subject-canvas:#F2A5CE;--subject-ink:#611240;--relief:inset 1px 2px 2px #ffffff80,inset -1px -3px 4px #00000015,0 3px 0 #24202445}body{background:var(--subject-canvas)!important;font-family:Arial,sans-serif}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #00668c;outline-offset:3px}button:not(.crossword-cell):not(.letter):not(.segment),.card-front,.card-back,.mode-card,.qcard,.answer,.setup-box,.win-card,.prompt,.glass-panel{border-radius:14px;box-shadow:var(--relief)}#setupScreen,#resultScreen{background:#52203f}.setup-title,.result-title{background:var(--subject-ink)!important;color:#fff!important;font-family:Arial,sans-serif;font-weight:900;letter-spacing:.015em;text-shadow:none!important;line-height:1.12;border-radius:14px;padding:clamp(7px,1vw,14px) clamp(10px,1.4vw,18px)}.setup-box,.hand-scroll,.podium-card{background-color:#fff!important}#setupScreen,#resultScreen{background:var(--subject-canvas)!important;color:#371b2d}.setup-sub,.setup-box h3,.player-row label,.podium-score{color:#371b2d!important;opacity:1}.setup-box .model-btn:not(.sel),.add-player-btn{background:#fff;color:#411932;border:2px solid #9f788e}.play-again-btn{background:var(--subject-ink);color:white}.setup-title,.result-title{width:min(760px,94%)}#fractionSet{font:700 18px Arial;margin:6px;padding:8px;max-width:100%}#hintText:not(:empty){background:white;color:#44142e;padding:8px;font-weight:bold}.place-target{font:700 clamp(16px,1.5vw,22px) Arial}.fraction-value{white-space:nowrap}.hand .domino.hint{outline:4px dashed #17633b;outline-offset:2px}.hand .domino.selected{outline-style:solid}</style></head>
 <body>
 
 <div class="toast" id="toast"></div>
@@ -183,13 +183,15 @@ body{align-items:center;justify-content:flex-start;padding:clamp(8px,1.3vw,22px)
   <div class="setup-box">
     <h3>Choose a Model</h3>
     <div class="model-grid" id="modelGrid">
-      <button class="model-btn" data-model="numberline"><span class="ico">📏</span>Number Lines</button>
+      <button class="model-btn sel" data-model="numberline"><span class="ico">📏</span>Number Lines</button>
       <button class="model-btn" data-model="tape"><span class="ico">📊</span>Tape Diagrams</button>
       <button class="model-btn" data-model="circle"><span class="ico">🥧</span>Circle Charts</button>
       <button class="model-btn" data-model="area"><span class="ico">🟦</span>Area Models</button>
     </div>
   </div>
 
+  <div class="setup-box"><label for="fractionSet"><strong>Number set</strong></label>
+    <select id="fractionSet"><option value="proper">Proper fractions</option><option value="mixed">Mixed numbers and improper fractions</option></select></div>
   <div class="setup-box" id="playersBox">
     <h3>Players</h3>
     <div id="playerInputs"></div>
@@ -215,10 +217,10 @@ body{align-items:center;justify-content:flex-start;padding:clamp(8px,1.3vw,22px)
     <h2 class="board-title">Board</h2><div class="chain-scroll" id="chainScroll"><div class="chain" id="chain"></div></div>
     <div class="hand-area">
       <div class="hand-label" id="handLabel">Your Hand</div>
-      <div class="hand-scroll"><div class="hand" id="hand"></div></div>
+      <div id="hintText" role="status"></div><div class="hand-scroll"><div class="hand" id="hand"></div></div>
     </div>
     <div class="actions-row">
-      <button class="act-btn btn-draw" id="drawBtn">Draw Tile</button>
+      <button class="act-btn btn-flip" id="hintBtn">Find a match</button><button class="act-btn btn-draw" id="drawBtn">Draw Tile</button>
       <button class="act-btn btn-flip" id="flipBtn">Flip Selected</button>
       <button class="act-btn btn-skip" id="skipBtn">Pass Turn</button>
     </div>
@@ -277,29 +279,36 @@ function fracId(n, d) { const [sn, sd] = simplify(n, d); return `${sn}/${sd}`; }
 function fracEqual(a, b) { return fracId(a[0], a[1]) === fracId(b[0], b[1]); }
 function fracValue(n, d) { return n / d; }
 
-// Pick a random fraction from the bank
-function randFrac() {
-  const fam = FAMILIES[Math.floor(Math.random() * FAMILIES.length)];
-  return fam[Math.floor(Math.random() * fam.length)];
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function fractionLabel([n,d,mixed]) {
+  if (!mixed || n < d) return n + '/' + d;
+  const [r,b] = simplify(n % d,d);
+  return Math.floor(n/d) + (r ? ' ' + r + '/' + b : '');
 }
-
-// Build the domino set: pairs of fractions
-function buildDominoes(count) {
-  const dominoes = [];
-  const used = new Set();
-  let attempts = 0;
-  while (dominoes.length < count && attempts < 2000) {
-    attempts++;
-    const a = randFrac();
-    const b = randFrac();
-    const key = `${a[0]}/${a[1]}-${b[0]}/${b[1]}`;
-    const keyR = `${b[0]}/${b[1]}-${a[0]}/${a[1]}`;
-    if (used.has(key) || used.has(keyR)) continue;
-    // Ensure at least some dominoes have matching families for playability
-    used.add(key);
-    dominoes.push({ top: [...a], bottom: [...b], id: dominoes.length });
+function tileMatches(tile,end) {
+  return fracEqual(tile.top,end) || fracEqual(tile.bottom,end);
+}
+function playable(tile) { return tileMatches(tile,G.leftEnd) || tileMatches(tile,G.rightEnd); }
+function deal(playerCount,mixed) {
+  const proper = shuffle(FAMILIES.filter(f=>f.length>1 && f[0][0]<f[0][1]));
+  const over = shuffle(FAMILIES.filter(f=>f.length>1 && f[0][0]>f[0][1]));
+  const bank = mixed ? [...over.slice(0,3),...proper.slice(0,3)] : proper.slice(0,6);
+  let id=0;
+  function face(family) {
+    const [n,d]=pick(family);
+    return [n,d,mixed && n>d && Math.random()<0.5];
   }
-  return dominoes;
+  function tile(top,bottom) { return {id:id++,top,bottom}; }
+  const family=bank[0], [n,d]=family[0];
+  const starter=tile([n,d,mixed],face(bank[1]));
+  const hands=Array.from({length:playerCount},()=>{
+    const [a,b]=family[1];
+    const hand=[tile([a,b,false],face(pick(bank)))];
+    while(hand.length<7)hand.push(tile(face(pick(bank)),face(pick(bank))));
+    return shuffle(hand);
+  });
+  const pile=Array.from({length:Math.max(24,playerCount*7)},()=>tile(face(pick(bank)),face(pick(bank))));
+  return {starter,hands,pile};
 }
 
 // Shuffle
@@ -446,36 +455,15 @@ let G = {};
 function initGame() {
   const names = Array.from({length: playerCount}, (_, i) => 'Player ' + (i + 1));
 
-  // Build dominoes: enough for a good game
-  const totalDominoes = Math.max(48, names.length * 12 + 16);
-  let pool = buildDominoes(totalDominoes);
-
-  // Ensure playability: add guaranteed matching pairs
-  const guaranteedPairs = [];
-  for (const fam of FAMILIES) {
-    if (fam.length >= 2) {
-      for (let i = 0; i < fam.length - 1; i++) {
-        guaranteedPairs.push({ top: [...fam[i]], bottom: [...fam[i+1]], id: pool.length + guaranteedPairs.length });
-      }
-    }
-  }
-  pool = pool.concat(guaranteedPairs);
-  shuffle(pool);
-
-  // Deal hands
-  const handSize = 7;
-  const hands = [];
-  for (let p = 0; p < names.length; p++) {
-    hands.push(pool.splice(0, handSize));
-  }
+  const {starter,hands,pile}=deal(names.length,document.getElementById('fractionSet').value==='mixed');
 
   G = {
     players: names.map((name, i) => ({ name, color: PLAYER_COLORS[i], score: 0, passes: 0 })),
     hands,
-    drawPile: pool,
-    chain: [],          // array of placed dominos: { domino, topEnd, bottomEnd }
-    leftEnd: null,      // fraction at left end of chain
-    rightEnd: null,     // fraction at right end of chain
+    drawPile: pile,
+    chain: [{domino:starter, topEnd:starter.top, bottomEnd:starter.bottom}],
+    leftEnd: starter.top,      // fraction at left end of chain
+    rightEnd: starter.bottom,     // fraction at right end of chain
     currentPlayer: 0,
     selectedDomino: null,
     consecutivePasses: 0,
@@ -514,12 +502,13 @@ function createDominoEl(domino, orientation) {
   const tile = document.createElement(orientation === 'vertical' ? 'button' : 'div');
   tile.className = 'domino ' + orientation;
   tile.dataset.id = domino.id;
-  for (const [num, den] of [domino.top, domino.bottom]) {
+  for (const face of [domino.top, domino.bottom]) {
+    const [num,den]=face;
     const half = document.createElement('span');
     half.className = 'domino-half';
     const label = document.createElement('span');
     label.className = 'fraction-value';
-    label.textContent = num + '/' + den;
+    label.textContent = fractionLabel(face);
     half.append(fractionDiagram(num, den), label);
     tile.appendChild(half);
   }
@@ -541,9 +530,9 @@ function renderChain() {
   }
 
   // Left placement target
-  const leftTarget = document.createElement('div');
+  const leftTarget = document.createElement('button');
   leftTarget.className = 'place-target';
-  leftTarget.textContent = '+';
+  leftTarget.textContent = 'Left · ' + fractionLabel(G.leftEnd);
   leftTarget.addEventListener('click', () => placeSelected('left'));
   chainEl.appendChild(leftTarget);
 
@@ -555,9 +544,9 @@ function renderChain() {
   });
 
   // Right placement target
-  const rightTarget = document.createElement('div');
+  const rightTarget = document.createElement('button');
   rightTarget.className = 'place-target';
-  rightTarget.textContent = '+';
+  rightTarget.textContent = 'Right · ' + fractionLabel(G.rightEnd);
   rightTarget.addEventListener('click', () => placeSelected('right'));
   chainEl.appendChild(rightTarget);
 
@@ -586,7 +575,17 @@ function renderHand() {
   });
 }
 
+document.getElementById('hintBtn').onclick = () => {
+  const hand=G.hands[G.currentPlayer], idx=hand.findIndex(playable);
+  const text=document.getElementById('hintText');
+  if(idx<0){text.textContent=G.drawPile.length?'No match in your hand. Draw a tile.':'No match in your hand. Pass your turn.';return}
+  const t=hand[idx], left=tileMatches(t,G.leftEnd), end=left?G.leftEnd:G.rightEnd;
+  const face=fracEqual(t.top,end)?t.top:t.bottom;
+  text.textContent=fractionLabel(face)+' = '+fractionLabel(end)+'. Select the outlined tile, then choose '+(left?'Left.':'Right.');
+  document.getElementById('hand').children[idx].classList.add('hint');
+};
 function renderGame() {
+  document.getElementById('hintText').textContent='';
   renderHUD();
   renderChain();
   renderHand();
@@ -635,7 +634,7 @@ function placeSelected(position) {
   const [sn, sd] = simplify(targetFrac[0], targetFrac[1]);
   const matchingFrac = matchEnd === 'top' ? domino.top : domino.bottom;
   const otherFrac = matchEnd === 'top' ? domino.bottom : domino.top;
-  const isSameFraction = (matchingFrac[0] === targetFrac[0] && matchingFrac[1] === targetFrac[1]);
+  const isSameFraction = fractionLabel(matchingFrac) === fractionLabel(targetFrac);
   const points = isSameFraction ? 10 : 15; // More points for matching non-identical equivalent fractions
 
   if (position === 'left') {
@@ -662,8 +661,8 @@ function placeSelected(position) {
   G.selectedDomino = null;
   G.players[G.currentPlayer].score += points;
   G.consecutivePasses = 0;
-  showToast(`Match! +${points} pts`, 'good');
   checkEndTurn();
+  if(!G.gameOver) showToast(fractionLabel(matchingFrac) + " = " + fractionLabel(targetFrac) + " · +" + points + " points", "good");
 }
 
 function flipSelected() {
@@ -683,20 +682,26 @@ function drawTile() {
     showToast('Draw pile is empty!', 'bad');
     return;
   }
-  const tile = G.drawPile.pop();
+  const match=G.drawPile.findIndex(playable);
+  const tile=match<0?G.drawPile.pop():G.drawPile.splice(match,1)[0];
   G.hands[G.currentPlayer].push(tile);
   G.players[G.currentPlayer].score -= 2; // Small penalty for drawing
   showToast('Drew a tile (-2 pts)', 'info');
-  renderHand();
+  document.getElementById('hintText').textContent='';
+  renderHand();renderHUD();
 }
 
 function passTurn() {
   G.consecutivePasses++;
   G.players[G.currentPlayer].passes++;
   if (G.consecutivePasses >= G.players.length) {
-    // Everyone passed — check if anyone can play, if not end
+    if(G.drawPile.length || G.hands.some(hand=>hand.some(playable))){
+      G.consecutivePasses=0; nextPlayer();
+      document.getElementById('hintText').textContent='Check the open ends or draw a tile.';
+      return;
+    }
     showToast('All players passed! Game ends.', 'info', 2500);
-    setTimeout(endGame, 1500);
+    endGame();
     return;
   }
   showToast(`${G.players[G.currentPlayer].name} passed`, 'info');
@@ -709,7 +714,7 @@ function checkEndTurn() {
     // This player wins with a bonus
     G.players[G.currentPlayer].score += 25;
     showToast(`${G.players[G.currentPlayer].name} played all tiles! +25 bonus!`, 'good', 3000);
-    setTimeout(endGame, 2000);
+    endGame();
     return;
   }
   nextPlayer();
@@ -730,6 +735,7 @@ function nextPlayer() {
 }
 
 function endGame() {
+  if(G.gameOver)return;
   G.gameOver = true;
   clearInterval(G.timerInterval);
   showScreen('resultScreen');
